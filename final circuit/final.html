@@ -1,0 +1,908 @@
+html_content = """<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sequential Circuit Design Automation System</title>
+    <style>
+        /* ==========================================
+           🍎 iOS Style Design System (Enhanced Font Size)
+           ========================================== */
+        :root {
+            /* 預設：明亮模式 (Light Mode) */
+            --bg-color: #F2F2F7;         
+            --card-bg: #FFFFFF;          
+            --text-main: #1C1C1E;        
+            --text-secondary: #8E8E93;   
+            --border-color: #E5E5EA;     
+            --segmented-bg: #EEEEEF;
+            
+            /* Apple Color Palette */
+            --apple-blue: #007AFF;
+            --apple-green: #34C759;
+            --apple-red: #FF3B30;
+            --apple-orange: #FF9500;
+            --apple-purple: #AF52DE;
+            --apple-teal: #30B0C7;
+            --apple-indigo: #5856D6;
+
+            /* 使用者可變更之主題主色 (Accent Color) */
+            --primary-color: var(--apple-blue);
+        }
+
+        /* 🌙 暗黑模式 (Dark Mode) */
+        [data-theme="dark"] {
+            --bg-color: #000000;         
+            --card-bg: #1C1C1E;          
+            --text-main: #FFFFFF;        
+            --text-secondary: #98989D;   
+            --border-color: #38383A;     
+            --segmented-bg: #2C2C2E;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro TC", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 30px 20px; 
+            position: relative;
+            -webkit-font-smoothing: antialiased;
+            font-size: 16px; 
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h1 { text-align: center; font-size: 32px; font-weight: 700; margin-bottom: 35px; letter-spacing: -0.5px; color: var(--text-main); transition: 0.3s; }
+        
+        /* 🔥 左上角的設定按鈕 */
+        .settings-btn {
+            position: absolute; top: 25px; left: 30px; font-size: 16px; font-weight: 600; 
+            color: var(--primary-color); background: var(--card-bg); padding: 8px 18px; 
+            border-radius: 20px; z-index: 1000; cursor: pointer; border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06); transition: all 0.2s ease;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .settings-btn:hover { transform: scale(1.03); }
+        .settings-btn:active { transform: scale(0.96); }
+
+        .author-watermark { position: absolute; top: 25px; right: 30px; font-size: 16px; font-weight: 600; color: var(--text-secondary); background: var(--card-bg); padding: 8px 16px; border-radius: 20px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.06); transition: 0.3s; }
+
+        .dashboard { display: flex; flex-direction: column; gap: 25px; max-width: 1400px; margin: 0 auto; margin-top: 10px;}
+        .top-panels { display: flex; flex-wrap: wrap; gap: 25px; width: 100%; }
+        
+        .left-panel, .right-panel, .bottom-panel { 
+            background: var(--card-bg); padding: 26px; border-radius: 16px; 
+            box-shadow: 0 4px 24px rgba(0,0,0,0.04); border: none;
+            transition: background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); box-sizing: border-box;
+        }
+        .left-panel { flex: 1; min-width: 450px; }
+        .right-panel { flex: 1.2; min-width: 550px; }
+        .bottom-panel { width: 100%; }
+        
+        h2 { font-size: 16px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 0; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); transition: 0.3s; }
+        .section { margin-bottom: 26px; }
+
+        .segmented-control { display: flex; background-color: var(--segmented-bg); border-radius: 8px; padding: 4px; gap: 2px; margin-top: 6px; transition: 0.3s; }
+        .segmented-control input[type="radio"] { display: none; }
+        .segmented-control label { flex: 1; text-align: center; padding: 10px 0; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 500; color: var(--text-main); transition: all 0.2s ease; }
+        .segmented-control input[type="radio"]:checked + label { background-color: var(--card-bg); box-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04); font-weight: 600; }
+        
+        /* 一般表格樣式 (真值表與 Output 1 垂直線保留) */
+        table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); margin-top: 12px; transition: 0.3s; }
+        th, td { border-bottom: 1px solid var(--border-color); border-right: 1px solid var(--border-color); padding: 12px 10px; font-size: 16px; text-align: center; transition: 0.3s; }
+        th { background-color: var(--bg-color); color: var(--text-secondary); font-weight: 600; font-size: 14px; text-transform: uppercase; transition: 0.3s; }
+        th:last-child, td:last-child { border-right: none; }
+        tr:last-child td { border-bottom: none; }
+        
+        td.editable { color: var(--primary-color); font-weight: 600; cursor: text; transition: 0.2s; border-radius: 4px; }
+        td.editable:hover { background-color: var(--border-color); }
+        td.editable:focus { outline: none; box-shadow: inset 0 0 0 2px var(--primary-color); background-color: var(--border-color); }
+        
+        .btn-container { display: flex; gap: 12px; margin-top: 18px; }
+        button { border: none; font-size: 16px; font-weight: 600; cursor: pointer; padding: 14px; border-radius: 12px; transition: all 0.2s ease; font-family: inherit; }
+        button:active { transform: scale(0.96); } 
+        
+        .btn-generate { flex: 2; background-color: var(--primary-color); color: white; }
+        .btn-generate:hover { opacity: 0.85; }
+        .btn-random { flex: 1.2; background-color: var(--bg-color); color: var(--primary-color); }
+        .btn-random:hover { background-color: var(--border-color); }
+        .btn-clear { flex: 1; background-color: rgba(255, 59, 48, 0.15); color: var(--apple-red); }
+        .btn-clear:hover { background-color: rgba(255, 59, 48, 0.25); }
+        .btn-export-circuit { display: inline-block; background-color: var(--bg-color); color: var(--primary-color); padding: 12px 20px; font-size: 15px;}
+        .btn-export-circuit:hover { background-color: var(--border-color); }
+
+        .sim-card { background: var(--bg-color); padding: 18px 22px; border-radius: 12px; margin-top: 15px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; transition: 0.3s;}
+        .btn-sim-action { padding: 8px 16px; border-radius: 8px; font-size: 14px; }
+        .sim-monitor { flex-grow: 1; text-align: right; font-size: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--card-bg); padding: 12px 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: 0.3s;}
+
+        input[type=range] { -webkit-appearance: none; background: transparent; width: 100px; vertical-align: middle; margin-left: 5px; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: var(--border-color); border-radius: 2px; transition: 0.3s;}
+        input[type=range]::-webkit-slider-thumb { height: 20px; width: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); cursor: pointer; -webkit-appearance: none; margin-top: -8px; }
+
+        .switch { position: relative; display: inline-block; width: 50px; height: 30px; margin-right: 12px; vertical-align: middle; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border-color); transition: .3s; border-radius: 30px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 2px; bottom: 2px; background-color: white; transition: .3s cubic-bezier(0.25, 0.8, 0.25, 1); border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--apple-green); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* ==========================================
+           🎯 K-Map 完美對齊與樣式優化區
+           ========================================== */
+        .kmap-wrapper { position: relative; display: inline-block; margin-top: 10px;}
+        .kmap-table { border-collapse: collapse !important; border-radius: 0px !important; border: none !important; box-shadow: none !important; }
+        .kmap-table td { width: 65px !important; height: 65px !important; font-weight: 600; font-size: 22px !important; border: 1px solid var(--border-color) !important; text-align: center !important; vertical-align: middle !important; box-sizing: border-box !important; padding: 0 !important; }
+        .kmap-first-col { width: 90px !important; min-width: 90px !important; }
+        .kmap-header { background-color: var(--bg-color); font-size: 18px !important; color: var(--text-secondary); font-weight: 600; transition: 0.3s;}
+        
+        .diagonal-cell {
+            position: relative;
+            /* 🔥 修正：to top right，確保斜線是從左上到右下 ( \ ) */
+            background: linear-gradient(to top right, transparent 49%, var(--border-color) 49%, var(--border-color) 51%, transparent 51%);
+            width: 90px !important; min-width: 90px !important; padding: 0 !important; transition: 0.3s;
+        }
+        .diagonal-cell .bottom-left { position: absolute; bottom: 8px; left: 14px; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+        .diagonal-cell .top-right { position: absolute; top: 8px; right: 14px; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+
+        .kmap-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: -10px;}
+        #kmap-selector { padding: 8px 14px; font-weight: 500; border-radius: 8px; border: 1px solid var(--border-color); color:var(--text-main); background: var(--bg-color); font-size: 15px; cursor: pointer; outline: none; font-family: inherit; transition: 0.3s;}
+
+        .circuit-box { width: 100%; overflow: auto; max-height: 800px; margin-top: 15px; border: 1px solid var(--border-color); background: var(--card-bg); text-align: left; padding: 20px; border-radius: 12px; box-sizing: border-box; transition: 0.3s;}
+
+        /* 🔥 iOS Settings Modal (設定介面) */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            z-index: 9999; justify-content: center; align-items: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: var(--card-bg); width: 340px; border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2); overflow: hidden;
+            transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0; font-size: 18px; color: var(--text-main); }
+        .modal-header button { background: none; color: var(--primary-color); font-size: 16px; padding: 0; margin: 0; font-weight: 600;}
+        .modal-header button:hover { opacity: 0.7; }
+        .modal-body { padding: 22px; display: flex; flex-direction: column; gap: 24px; }
+        
+        .setting-item { display: flex; flex-direction: column; gap: 10px; }
+        .setting-item label { font-size: 14px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;}
+        
+        .color-picker { display: flex; gap: 15px; }
+        .color-swatch { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; transition: 0.2s; border: 3px solid transparent; }
+        .color-swatch:hover { transform: scale(1.1); }
+        .color-swatch.active { border-color: var(--text-main); transform: scale(1.1); }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: #C7C7CC; border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+        @media print {
+            body { background-color: #ffffff !important; color: #000000 !important; padding: 0; margin: 0; }
+            .btn-container, #kmap-selector, .btn-export-circuit, .export-container, .sim-card, .settings-btn { display: none !important; }
+            body.print-circuit-only h1, body.print-circuit-only .author-watermark, body.print-circuit-only .top-panels, body.print-circuit-only h2 { display: none !important; }
+            body.print-circuit-only .bottom-panel { width: 100% !important; box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; opacity: 1 !important; pointer-events: auto !important; }
+            body.print-circuit-only .circuit-box { border: none !important; padding: 0 !important; background: none !important; overflow: visible !important; }
+            svg { width: 100% !important; height: auto !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+
+    <div class="author-watermark">1140550 蔡祐增</div>
+
+    <h1>Final Project - Sequential Circuit Design Automation</h1>
+
+    <div class="dashboard">
+        <div class="top-panels">
+            <div class="left-panel">
+                <div class="section">
+                    <h2>1. Model Type</h2>
+                    <div class="segmented-control">
+                        <input type="radio" id="mealy" name="model" value="Mealy" checked>
+                        <label for="mealy">Mealy Model</label>
+                        <input type="radio" id="moore" name="model" value="Moore">
+                        <label for="moore">Moore Model</label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>2. Flip-Flop Type</h2>
+                    <div class="segmented-control">
+                        <input type="radio" id="jk-ff" name="ff_type" value="JK" checked>
+                        <label for="jk-ff">JK</label>
+                        <input type="radio" id="t-ff" name="ff_type" value="T">
+                        <label for="t-ff">T</label>
+                        <input type="radio" id="d-ff" name="ff_type" value="D">
+                        <label for="d-ff">D</label>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>3. State Table Input</h2>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">(Click or type on <span style="color:var(--primary-color); font-weight:600;">colored</span> numbers to edit manually)</p>
+                    <table id="main-truth-table">
+                        <thead>
+                            <tr><th colspan="3">Input Variables</th><th colspan="2">Next State</th><th>Output</th></tr>
+                            <tr><th>Q1</th><th>Q0</th><th>X</th><th>Q1*</th><th>Q0*</th><th>Z</th></tr>
+                        </thead>
+                        <tbody id="truth-table-body">
+                            <tr><td>0</td><td>0</td><td>0</td><td class="editable" id="nq1_0" contenteditable="true">0</td><td class="editable" id="nq0_0" contenteditable="true">0</td><td class="editable" id="z_0" contenteditable="true">0</td></tr>
+                            <tr><td>0</td><td>0</td><td>1</td><td class="editable" id="nq1_1" contenteditable="true">0</td><td class="editable" id="nq0_1" contenteditable="true">1</td><td class="editable" id="z_1" contenteditable="true">0</td></tr>
+                            <tr><td>0</td><td>1</td><td>0</td><td class="editable" id="nq1_2" contenteditable="true">1</td><td class="editable" id="nq0_2" contenteditable="true">1</td><td class="editable" id="z_2" contenteditable="true">1</td></tr>
+                            <tr><td>0</td><td>1</td><td>1</td><td class="editable" id="nq1_3" contenteditable="true">0</td><td class="editable" id="nq0_3" contenteditable="true">0</td><td class="editable" id="z_3" contenteditable="true">0</td></tr>
+                            <tr><td>1</td><td>0</td><td>0</td><td class="editable" id="nq1_4" contenteditable="true">1</td><td class="editable" id="nq0_4" contenteditable="true">0</td><td class="editable" id="z_4" contenteditable="true">1</td></tr>
+                            <tr><td>1</td><td>0</td><td>1</td><td class="editable" id="nq1_5" contenteditable="true">1</td><td class="editable" id="nq0_5" contenteditable="true">0</td><td class="editable" id="z_5" contenteditable="true">1</td></tr>
+                            <tr><td>1</td><td>1</td><td>0</td><td class="editable" id="nq1_6" contenteditable="true">0</td><td class="editable" id="nq0_6" contenteditable="true">1</td><td class="editable" id="z_6" contenteditable="true">1</td></tr>
+                            <tr><td>1</td><td>1</td><td>1</td><td class="editable" id="nq1_7" contenteditable="true">0</td><td class="editable" id="nq0_7" contenteditable="true">0</td><td class="editable" id="z_7" contenteditable="true">0</td></tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="btn-container">
+                        <button class="btn-generate" onclick="generateLogic()">Generate Logic</button>
+                        <button class="btn-random" onclick="randomExample()">🎲 Randomize</button>
+                    </div>
+                    <div class="btn-container">
+                        <button class="btn-clear" onclick="clearSystem()">Reset All</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel" id="output-panel-right" style="opacity: 0.3; pointer-events: none;">
+                <div class="section">
+                    <h2>Output 1: Simplified Equations</h2>
+                    <table>
+                        <thead>
+                            <tr><th>Flip-Flop</th><th>Input</th><th>Equation</th></tr>
+                        </thead>
+                        <tbody id="eq-table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="kmap-header-bar">
+                        <h2>Output 2: K-Map Visualization</h2>
+                        <select id="kmap-selector" onchange="renderSelectedKMap()"></select>
+                    </div>
+                    
+                    <div class="kmap-wrapper" id="kmap-container">
+                        <table class="kmap-table">
+                            <tr>
+                                <td class="kmap-header diagonal-cell">
+                                    <div class="bottom-left">Q1</div>
+                                    <div class="top-right">Q0,X</div>
+                                </td>
+                                <td class="kmap-header">00</td><td class="kmap-header">01</td><td class="kmap-header">11</td><td class="kmap-header">10</td>
+                            </tr>
+                            <tr>
+                                <td class="kmap-header kmap-first-col">0</td><td id="km-0"></td><td id="km-1"></td><td id="km-3"></td><td id="km-2"></td>
+                            </tr>
+                            <tr>
+                                <td class="kmap-header kmap-first-col">1</td><td id="km-4"></td><td id="km-5"></td><td id="km-7"></td><td id="km-6"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-panel" id="output-panel-bottom" style="opacity: 0.3; pointer-events: none; display: none;">
+            <div class="section">
+                <h2>Output 3: Circuit Diagram (PLA)</h2>
+                
+                <div class="sim-card">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">VIEW MODE</div>
+                        <div style="display: flex; align-items: center; height: 32px;">
+                            <label class="switch">
+                                <input type="checkbox" id="sim-interactive-toggle" onchange="toggleClockMode()">
+                                <span class="slider"></span>
+                            </label>
+                            <span id="clock-mode-label" style="font-weight: 500; color: var(--text-secondary); font-size: 15px;">一般靜態電路圖</span>
+                        </div>
+                    </div>
+                    
+                    <div id="sim-interactive-controls" style="display: none; align-items: center; gap: 20px; flex-grow: 1; flex-wrap: wrap; border-left: 1px solid var(--border-color); padding-left: 20px;">
+                        <div>
+                            <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">INPUT (X)</div>
+                            <button id="sim-toggle-x" class="btn-sim-action" onclick="toggleSimX()" style="background: var(--text-secondary); min-width:60px; color: white;">0</button>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">CLOCK CONTROL</div>
+                            <button class="btn-sim-action" onclick="triggerClockPulse()" style="background: var(--apple-orange); margin-right: 5px; color: white;">Pulse</button>
+                            <button id="sim-auto-btn" class="btn-sim-action" onclick="toggleAutoClock()" style="background: var(--apple-green); margin-right: 12px; color: white;">Auto Run</button>
+                            <label style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">SPEED:</label>
+                            <input type="range" id="sim-speed" min="200" max="2000" value="1000" step="100" onchange="updateSimSpeed()">
+                        </div>
+                        <div class="sim-monitor">
+                            <span style="color: var(--apple-blue); font-weight: 600;">State <span id="sim-disp-q" style="font-size: 18px; color: var(--text-main);">0 0</span></span>
+                            <span style="margin: 0 8px; color: var(--border-color);">|</span>
+                            <span style="color: var(--apple-gray); font-weight: 600;">Next <span id="sim-disp-nq" style="font-size: 18px; color: var(--text-main);">0 0</span></span>
+                            <span style="margin: 0 8px; color: var(--border-color);">|</span>
+                            <span style="color: var(--apple-purple); font-weight: 600;">Output Z <span id="sim-disp-z" style="font-size: 18px; color: var(--text-main);">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="circuit-box" id="circuit-container"></div>
+                <div class="export-container" style="text-align: right; margin-top: 15px;">
+                    <button class="btn-export-circuit" onclick="exportCircuitOnlyPDF()">⚙️ Export as PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Settings</h3>
+                <button onclick="closeSettings()">Done</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-item">
+                    <label>Appearance (外觀主題)</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="theme-light" name="theme" value="light" checked onchange="setTheme('light')">
+                        <label for="theme-light">☀️ Light</label>
+                        <input type="radio" id="theme-dark" name="theme" value="dark" onchange="setTheme('dark')">
+                        <label for="theme-dark">🌙 Dark</label>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <label>Accent Color (按鈕主色調)</label>
+                    <div class="color-picker">
+                        <div class="color-swatch active" style="background: #007AFF;" onclick="setAccentColor('#007AFF', this)"></div>
+                        <div class="color-swatch" style="background: #34C759;" onclick="setAccentColor('#34C759', this)"></div>
+                        <div class="color-swatch" style="background: #AF52DE;" onclick="setAccentColor('#AF52DE', this)"></div>
+                        <div class="color-swatch" style="background: #FF3B30;" onclick="setAccentColor('#FF3B30', this)"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🔥 Settings Modal 控制與主題系統
+        // ==========================================
+        function openSettings() {
+            document.getElementById('settings-modal').classList.add('active');
+        }
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('active');
+        }
+        function setTheme(mode) {
+            if (mode === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            if (document.getElementById('output-panel-bottom').style.display === 'block') {
+                updateSimulationUI();
+            }
+        }
+        function setAccentColor(hexCode, element) {
+            document.documentElement.style.setProperty('--primary-color', hexCode);
+            document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // ==========================================
+        // 🔥 表格輸入防呆機制：只允許輸入 0 或 1
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const tableBody = document.getElementById('truth-table-body');
+            tableBody.addEventListener('keydown', function(e) {
+                if (e.target.classList.contains('editable')) {
+                    if (e.key === 'Tab') return; 
+                    if (e.key === '0' || e.key === '1') {
+                        e.preventDefault(); 
+                        e.target.innerText = e.key; 
+                    } else { e.preventDefault(); }
+                }
+            });
+            tableBody.addEventListener('paste', function(e) { e.preventDefault(); });
+        });
+
+        // ==========================================
+        // 核心電路邏輯與繪圖引擎
+        // ==========================================
+        let currentKMapData = {};
+        let globalEqs = { ffType: "", j1: "0", k1: "0", j0: "0", k0: "0", z: "0" };
+        
+        let simX = 0, simQ1 = 0, simQ0 = 0, simClkHigh = false;
+        let autoClockInterval = null, simSpeed = 1000, clockModeEnabled = false;
+
+        function getExcitationValues(ffType, curr, next) {
+            if (ffType === "JK") {
+                if(curr==='0' && next==='0') return { in1:'0', in2:'X' };
+                if(curr==='0' && next==='1') return { in1:'1', in2:'X' };
+                if(curr==='1' && next==='0') return { in1:'X', in2:'1' };
+                if(curr==='1' && next==='1') return { in1:'X', in2:'0' };
+            } else if (ffType === "D") { return { in1: next, in2: null }; } 
+            else if (ffType === "T") { return { in1: (curr !== next) ? '1' : '0', in2: null }; }
+            return { in1:'X', in2:'X' };
+        }
+
+        function solveKMap(arr) {
+            const groups = [
+                { idx: [0,1,2,3,4,5,6,7], term: "1" },
+                { idx: [0,1,2,3], term: "Q1'" }, { idx: [4,5,6,7], term: "Q1" },
+                { idx: [0,1,4,5], term: "Q0'" }, { idx: [2,3,6,7], term: "Q0" },
+                { idx: [0,2,4,6], term: "X'" },  { idx: [1,3,5,7], term: "X" },
+                { idx: [0,1], term: "Q1'·Q0'" }, { idx: [2,3], term: "Q1'·Q0" },
+                { idx: [4,5], term: "Q1·Q0'" },  { idx: [6,7], term: "Q1·Q0" },
+                { idx: [0,2], term: "Q1'·X'" },  { idx: [1,3], term: "Q1'·X" },
+                { idx: [4,6], term: "Q1·X'" },   { idx: [5,7], term: "Q1·X" },
+                { idx: [0,4], term: "Q0'·X'" },  { idx: [1,5], term: "Q0'·X" },
+                { idx: [2,6], term: "Q0·X'" },   { idx: [3,7], term: "Q0·X" },
+                { idx: [0], term: "Q1'·Q0'·X'" }, { idx: [1], term: "Q1'·Q0'·X" },
+                { idx: [2], term: "Q1'·Q0·X'" },  { idx: [3], term: "Q1'·Q0·X" },
+                { idx: [4], term: "Q1·Q0'·X'" },  { idx: [5], term: "Q1·Q0'·X" },
+                { idx: [6], term: "Q1·Q0·X'" },   { idx: [7], term: "Q1·Q0·X" }
+            ];
+            groups.sort((a,b) => b.idx.length - a.idx.length);
+            let ones = [];
+            for(let i=0; i<8; i++) if(arr[i] === '1') ones.push(i);
+            if(ones.length === 0) return { eq: "0", groupsUsed: [] };
+
+            let covered = new Set();
+            let equationTerms = [];
+            let groupsUsed = [];
+            let iterations = 0;
+
+            while(covered.size < ones.length && iterations < 100) {
+                let bestGroup = null; let maxNewOnes = 0;
+                for(let g of groups) {
+                    let valid = true; let newOnesCount = 0;
+                    for(let i of g.idx) {
+                        if(arr[i] === '0') { valid = false; break; }
+                        if(arr[i] === '1' && !covered.has(i)) newOnesCount++;
+                    }
+                    if(valid && newOnesCount > maxNewOnes) { bestGroup = g; maxNewOnes = newOnesCount; }
+                }
+                if(bestGroup) {
+                    equationTerms.push(bestGroup.term); groupsUsed.push(bestGroup.idx);
+                    for(let i of bestGroup.idx) if(arr[i] === '1') covered.add(i);
+                } else break;
+                iterations++;
+            }
+            return { eq: equationTerms.join(" + "), groupsUsed: groupsUsed };
+        }
+
+        function drawKMapCircles(groups) {
+            const container = document.getElementById('kmap-container');
+            document.querySelectorAll('.dynamic-circle').forEach(e => e.remove());
+            const colors = ['rgba(0, 122, 255, 0.3)', 'rgba(52, 199, 89, 0.3)', 'rgba(255, 59, 48, 0.3)', 'rgba(175, 82, 222, 0.3)'];
+            let cIdx = 0;
+            groups.forEach(group => {
+                let color = colors[cIdx % colors.length]; cIdx++;
+                let hasCol0 = group.includes(0) || group.includes(4);
+                let hasCol3 = group.includes(2) || group.includes(6);
+                let hasMiddle = group.includes(1) || group.includes(5) || group.includes(3) || group.includes(7);
+                if(hasCol0 && hasCol3 && !hasMiddle) {
+                    drawRect(group.filter(i => i===0 || i===4), color, container);
+                    drawRect(group.filter(i => i===2 || i===6), color, container);
+                } else { drawRect(group, color, container); }
+            });
+        }
+
+        function drawRect(indices, color, container) {
+            if(indices.length === 0) return;
+            let minX = 9999, minY = 9999, maxX = -9999, maxY = -9999;
+            let contRect = container.getBoundingClientRect();
+            indices.forEach(idx => {
+                let rect = document.getElementById('km-' + idx).getBoundingClientRect();
+                if(rect.left < minX) minX = rect.left; if(rect.top < minY) minY = rect.top;
+                if(rect.right > maxX) maxX = rect.right; if(rect.bottom > maxY) maxY = rect.bottom;
+            });
+            let div = document.createElement('div'); div.className = 'dynamic-circle';
+            div.style.position = 'absolute';
+            div.style.left = (minX - contRect.left + 3) + 'px'; 
+            div.style.top = (minY - contRect.top + 3) + 'px';
+            div.style.width = (maxX - minX - 6) + 'px'; 
+            div.style.height = (maxY - minY - 6) + 'px';
+            div.style.border = '2px solid ' + color.replace('0.3', '1'); div.style.backgroundColor = color;
+            div.style.borderRadius = '8px'; div.style.pointerEvents = 'none';
+            container.appendChild(div);
+        }
+
+        function evaluateEq(eqStr, busVals) {
+            if (eqStr === "0") return 0;
+            if (eqStr === "1") return 1;
+            let terms = eqStr.split(" + ");
+            return terms.some(term => {
+                let lits = term.split("·");
+                return lits.every(lit => busVals[lit] === 1);
+            }) ? 1 : 0;
+        }
+
+        function getCSSVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+        function generateCircuitSVG(ffType, eqJ1, eqK1, eqJ0, eqK0, eqZ) {
+            let layerBackground = ""; let layerWires = ""; let layerGates = ""; let layerText = "";
+            
+            const colorTextMain = getCSSVar('--text-main');
+            const colorCardBg = getCSSVar('--card-bg');
+            const colorSecondary = getCSSVar('--text-secondary');
+            const colorBorder = getCSSVar('--border-color');
+            const colorRed = getCSSVar('--apple-red');
+            const colorOrange = getCSSVar('--apple-orange');
+            const colorBlue = getCSSVar('--apple-blue');
+            const colorIndigo = getCSSVar('--apple-indigo');
+            const colorGreen = getCSSVar('--apple-green');
+            const colorTeal = getCSSVar('--apple-teal');
+            const colorPurple = getCSSVar('--apple-purple');
+
+            layerText += `<text x="1030" y="30" font-family="-apple-system, sans-serif" font-size="14" font-weight="600" fill="${colorSecondary}" text-anchor="end">1140550 蔡祐增</text>`;
+
+            const busX = { "X": 70, "X'": 100, "Q1": 140, "Q1'": 170, "Q0": 210, "Q0'": 240 };
+            const busVals = { "X": simX, "X'": simX === 0 ? 1 : 0, "Q1": simQ1, "Q1'": simQ1 === 0 ? 1 : 0, "Q0": simQ0, "Q0'": simQ0 === 0 ? 1 : 0 };
+
+            function getSignalColor(val, logicColor = colorTextMain) { 
+                if (!clockModeEnabled) return logicColor;
+                return val === 1 ? colorRed : colorTextMain; 
+            }
+            function getSignalWidth(val) { return (!clockModeEnabled || val === 0) ? 1.5 : 2.5; }
+            
+            function drawWire(x1, y1, x2, y2, color = colorTextMain, width = 1.5) { 
+                if (y1 === y2) { layerWires += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${colorCardBg}" stroke-width="${parseFloat(width) + 5}"/>`; }
+                layerWires += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`; 
+            }
+            function drawDot(x, y, color = colorTextMain) { layerWires += `<circle cx="${x}" cy="${y}" r="3" fill="${color}"/>`; }
+            
+            function drawAND(x, y, color = colorTextMain) {
+                layerGates += `<path d="M ${x} ${y-15} L ${x+20} ${y-15} A 15 15 0 0 1 ${x+20} ${y+15} L ${x} ${y+15} Z" fill="${colorCardBg}" stroke="${color}" stroke-width="1.5"/>`;
+                layerText += `<text x="${x+4}" y="${y+3}" font-size="8" font-weight="600" fill="${color}">AND</text>`;
+            }
+            function drawOR(x, y, color = colorTextMain) {
+                layerGates += `<path d="M ${x} ${y-15} Q ${x+15} ${y} ${x} ${y+15} C ${x+20} ${y+15} ${x+40} ${y+10} ${x+40} ${y} C ${x+40} ${y-10} ${x+20} ${y-15} ${x} ${y-15} Z" fill="${colorCardBg}" stroke="${color}" stroke-width="1.5"/>`;
+                layerText += `<text x="${x+6}" y="${y+3}" font-size="8" font-weight="600" fill="${color}">OR</text>`;
+            }
+            function drawFF(type, num, x, y, liveQ) {
+                let h = 140; 
+                layerGates += `<rect x="${x}" y="${y}" width="65" height="${h}" fill="${colorCardBg}" stroke="${colorTextMain}" stroke-width="1.5" rx="8"/>`;
+                layerText += `<text x="${x+32.5}" y="${y+20}" text-anchor="middle" font-weight="600" font-size="14" fill="${colorTextMain}">FF ${num}</text>`;
+                layerGates += `<polygon points="${x},${y+h-20} ${x+15},${y+h-15} ${x},${y+h-10}" fill="none" stroke="${colorTextMain}" stroke-width="1.5"/>`;
+                
+                let qColor = clockModeEnabled ? colorRed : colorTextMain;
+                layerText += `<text x="${x+32.5}" y="${y+75}" text-anchor="middle" font-size="22" font-weight="700" fill="${qColor}">${liveQ}</text>`;
+                
+                layerText += `<text x="${x+48}" y="${y+44}" font-family="monospace" font-weight="600" fill="${colorTextMain}">Q</text>`;
+                layerText += `<text x="${x+48}" y="${y+104}" font-family="monospace" font-weight="600" fill="${colorTextMain}">Q'</text>`;
+                if (type === "JK") {
+                    layerText += `<text x="${x+8}" y="${y+44}" font-family="monospace" font-weight="600" fill="${colorTextMain}">J</text>`;
+                    layerText += `<text x="${x+8}" y="${y+104}" font-family="monospace" font-weight="600" fill="${colorTextMain}">K</text>`;
+                } else { layerText += `<text x="${x+8}" y="${y+74}" font-family="monospace" font-weight="600" fill="${colorTextMain}">${type}</text>`; }
+            }
+
+            Object.entries(busX).forEach(([id, x]) => {
+                let val = busVals[id];
+                layerBackground += `<rect x="${x-10}" y="45" width="20" height="625" fill="${colorBorder}" opacity="0.3" rx="4"/>`;
+                let textColor = clockModeEnabled ? (val===1?colorRed:colorSecondary) : colorTextMain;
+                layerText += `<text x="${x}" y="35" text-anchor="middle" font-weight="600" fill="${textColor}" font-size="13">${id}</text>`;
+                layerWires += `<line x1="${x}" y1="45" x2="${x}" y2="670" stroke="${getSignalColor(val, colorTextMain)}" stroke-width="${getSignalWidth(val)}"/>`;
+            });
+            
+            let xInvColor = getSignalColor(busVals["X"], colorTextMain), xInvWidth = getSignalWidth(busVals["X"]);
+            drawWire(70, 60, 84, 60, xInvColor, xInvWidth);
+            layerGates += `<polygon points="84,55 94,60 84,65" fill="${colorCardBg}" stroke="${xInvColor}" stroke-width="1.5"/><circle cx="96" cy="60" r="2" fill="${colorCardBg}" stroke="${xInvColor}" stroke-width="1.5"/>`;
+
+            let ff1_y = 100, ff0_y = 320;
+            drawFF(ffType, 1, 720, ff1_y, simQ1); drawFF(ffType, 0, 720, ff0_y, simQ0);
+
+            let clkColor = clockModeEnabled ? (simClkHigh ? colorOrange : colorRed) : colorTextMain;
+            let clkWidth = clockModeEnabled ? (simClkHigh ? 3 : 1.5) : 1.5;
+            layerText += `<text x="15" y="${600+5}" font-weight="600" font-size="13" fill="${clkColor}">CLK</text>`;
+            layerWires += `<polyline points="45,600 700,600 700,${ff1_y+125} 720,${ff1_y+125}" fill="none" stroke="${clkColor}" stroke-width="${clkWidth}"/>`;
+            layerWires += `<polyline points="700,600 700,${ff0_y+125} 720,${ff0_y+125}" fill="none" stroke="${clkColor}" stroke-width="${clkWidth}"/>`;
+
+            let sQ1 = simQ1, sQ1_ = simQ1 === 0 ? 1 : 0, sQ0 = simQ0, sQ0_ = simQ0 === 0 ? 1 : 0;
+            drawWire(785, ff1_y+40, 815, ff1_y+40, getSignalColor(sQ1, colorTextMain), getSignalWidth(sQ1)); drawWire(815, ff1_y+40, 815, 15, getSignalColor(sQ1, colorTextMain), getSignalWidth(sQ1)); drawWire(815, 15, 140, 15, getSignalColor(sQ1, colorTextMain), getSignalWidth(sQ1)); drawWire(140, 15, 140, 45, getSignalColor(sQ1, colorTextMain), getSignalWidth(sQ1)); drawDot(140, 45, getSignalColor(sQ1, colorTextMain)); 
+            drawWire(785, ff1_y+100, 845, ff1_y+100, getSignalColor(sQ1_, colorTextMain), getSignalWidth(sQ1_)); drawWire(845, ff1_y+100, 845, 5, getSignalColor(sQ1_, colorTextMain), getSignalWidth(sQ1_)); drawWire(845, 5, 170, 5, getSignalColor(sQ1_, colorTextMain), getSignalWidth(sQ1_)); drawWire(170, 5, 170, 45, getSignalColor(sQ1_, colorTextMain), getSignalWidth(sQ1_)); drawDot(170, 45, getSignalColor(sQ1_, colorTextMain)); 
+            drawWire(785, ff0_y+40, 875, ff0_y+40, getSignalColor(sQ0, colorTextMain), getSignalWidth(sQ0)); drawWire(875, ff0_y+40, 875, 625, getSignalColor(sQ0, colorTextMain), getSignalWidth(sQ0)); drawWire(875, 625, 210, 625, getSignalColor(sQ0, colorTextMain), getSignalWidth(sQ0)); drawWire(210, 625, 210, 615, getSignalColor(sQ0, colorTextMain), getSignalWidth(sQ0)); drawDot(210, 615, getSignalColor(sQ0, colorTextMain)); 
+            drawWire(785, ff0_y+100, 905, ff0_y+100, getSignalColor(sQ0_, colorTextMain), getSignalWidth(sQ0_)); drawWire(905, ff0_y+100, 905, 640, getSignalColor(sQ0_, colorTextMain), getSignalWidth(sQ0_)); drawWire(905, 640, 240, 640, getSignalColor(sQ0_, colorTextMain), getSignalWidth(sQ0_)); drawWire(240, 640, 240, 615, getSignalColor(sQ0_, colorTextMain), getSignalWidth(sQ0_)); drawDot(240, 615, getSignalColor(sQ0_, colorTextMain)); 
+
+            function routeEquation(eq, targetX, pinY, treeY, baseColor) {
+                const getWColor = (val) => getSignalColor(val, baseColor);
+                const getWWidth = (val) => getSignalWidth(val);
+
+                let overallVal = evaluateEq(eq, busVals);
+                let finalColor = getWColor(overallVal);
+                let finalWidth = getWWidth(overallVal);
+
+                if (eq === "0" || eq === "1") {
+                    let v = eq === "1" ? 1 : 0;
+                    layerText += `<text x="${targetX-45}" y="${pinY+5}" font-family="monospace" font-size="14" font-weight="bold" fill="${getWColor(v)}">${eq}</text>`;
+                    drawWire(targetX-40, pinY, targetX + 10, pinY, getWColor(v), getWWidth(v)); return;
+                }
+                let terms = eq.split(" + "); let M = terms.length; let V_SPREAD = 45; let finalX = 0, finalY = 0;
+                
+                function connectToGate(fromOut, toX, toY, wVal) {
+                    let wc = getWColor(wVal), ww = getWWidth(wVal);
+                    if (fromOut.isBus) {
+                        let bx = busX[fromOut.busId]; drawWire(bx, toY, toX + 8, toY, wc, ww); drawDot(bx, toY, wc);
+                    } else {
+                        let midX = toX - 15; drawWire(fromOut.x, fromOut.y, midX, fromOut.y, wc, ww); drawWire(midX, fromOut.y, midX, toY, wc, ww); drawWire(midX, toY, toX + 8, toY, wc, ww);
+                    }
+                }
+                if (M === 1) {
+                    let lits = terms[0].split("·"); let tVal = lits.every(l => busVals[l] === 1) ? 1 : 0;
+                    let tc = getWColor(tVal), tw = getWWidth(tVal);
+                    if (lits.length === 1) {
+                        let bx = busX[lits[0]]; finalX = 630; finalY = treeY; drawWire(bx, treeY, finalX, treeY, tc, tw); drawDot(bx, treeY, tc);
+                    } else if (lits.length === 2) {
+                        let andX = 550; drawAND(andX, treeY, baseColor);
+                        let v0 = busVals[lits[0]], v1 = busVals[lits[1]];
+                        let bx0 = busX[lits[0]]; drawWire(bx0, treeY - 7, andX + 8, treeY - 7, getWColor(v0), getWWidth(v0)); drawDot(bx0, treeY - 7, getWColor(v0));
+                        let bx1 = busX[lits[1]]; drawWire(bx1, treeY + 7, andX + 8, treeY + 7, getWColor(v1), getWWidth(v1)); drawDot(bx1, treeY + 7, getWColor(v1));
+                        finalX = andX + 15; finalY = treeY;
+                        layerText += `<rect x="${andX-5}" y="${treeY-30}" width="65" height="14" fill="none"/><text x="${andX-2}" y="${treeY-19}" font-size="11" fill="${baseColor}" font-weight="600">${terms[0]}</text>`;
+                    } else if (lits.length === 3) {
+                        let andX1 = 460; let andY1 = treeY - 15; drawAND(andX1, andY1, baseColor);
+                        let v0 = busVals[lits[0]], v1 = busVals[lits[1]], vP = (v0===1 && v1===1)?1:0;
+                        let bx0 = busX[lits[0]]; drawWire(bx0, andY1 - 7, andX1 + 8, andY1 - 7, getWColor(v0), getWWidth(v0)); drawDot(bx0, andY1 - 7, getWColor(v0));
+                        let bx1 = busX[lits[1]]; drawWire(bx1, andY1 + 7, andX1 + 8, andY1 + 7, getWColor(v1), getWWidth(v1)); drawDot(bx1, andY1 + 7, getWColor(v1));
+                        let andX2 = 550; let andY2 = treeY; drawAND(andX2, andY2, baseColor); let midX1 = andX2 - 15;
+                        drawWire(andX1 + 15, andY1, midX1, andY1, getWColor(vP), getWWidth(vP)); drawWire(midX1, andY1, midX1, andY2 - 7, getWColor(vP), getWWidth(vP)); drawWire(midX1, andY2 - 7, andX2 + 8, andY2 - 7, getWColor(vP), getWWidth(vP));
+                        let v2 = busVals[lits[2]]; let bx2 = busX[lits[2]]; drawWire(bx2, andY2 + 7, andX2 + 8, andY2 + 7, getWColor(v2), getWWidth(v2)); drawDot(bx2, andY2 + 7, getWColor(v2));
+                        finalX = andX2 + 15; finalY = treeY;
+                        layerText += `<rect x="${andX2-5}" y="${treeY-30}" width="85" height="14" fill="none"/><text x="${andX2-2}" y="${treeY-19}" font-size="11" fill="${baseColor}" font-weight="600">${terms[0]}</text>`;
+                    }
+                } else {
+                    let termOutputs = []; let startY = treeY - ((M - 1) * V_SPREAD) / 2;
+                    terms.forEach((term, tIdx) => {
+                        let ty = startY + tIdx * V_SPREAD; let lits = term.split("·"); let tVal = lits.every(l => busVals[l] === 1) ? 1 : 0;
+                        if (lits.length === 1) { termOutputs.push({isBus: true, busId: lits[0], y: ty, val: tVal}); } 
+                        else if (lits.length === 2) {
+                            let andX = 380; drawAND(andX, ty, baseColor); let v0 = busVals[lits[0]], v1 = busVals[lits[1]];
+                            let bx0 = busX[lits[0]]; drawWire(bx0, ty - 7, andX + 8, ty - 7, getWColor(v0), getWWidth(v0)); drawDot(bx0, ty - 7, getWColor(v0));
+                            let bx1 = busX[lits[1]]; drawWire(bx1, ty + 7, andX + 8, ty + 7, getWColor(v1), getWWidth(v1)); drawDot(bx1, ty + 7, getWColor(v1));
+                            termOutputs.push({x: andX + 15, y: ty, val: tVal});
+                            layerText += `<rect x="${andX-5}" y="${ty-30}" width="65" height="14" fill="none"/><text x="${andX-2}" y="${ty-19}" font-size="11" fill="${baseColor}" font-weight="600">${term}</text>`;
+                        } else if (lits.length === 3) {
+                            let andX1 = 290; let andY1 = ty - 12; drawAND(andX1, andY1, baseColor); let v0 = busVals[lits[0]], v1 = busVals[lits[1]], vP = (v0===1 && v1===1)?1:0;
+                            let bx0 = busX[lits[0]]; drawWire(bx0, andY1 - 7, andX1 + 8, andY1 - 7, getWColor(v0), getWWidth(v0)); drawDot(bx0, andY1 - 7, getWColor(v0));
+                            let bx1 = busX[lits[1]]; drawWire(bx1, andY1 + 7, andX1 + 8, andY1 + 7, getWColor(v1), getWWidth(v1)); drawDot(bx1, andY1 + 7, getWColor(v1));
+                            let andX2 = 380; let andY2 = ty + 2; drawAND(andX2, andY2, baseColor); let midX = andX2 - 15;
+                            drawWire(andX1 + 15, andY1, midX, andY1, getWColor(vP), getWWidth(vP)); drawWire(midX, andY1, midX, andY2 - 7, getWColor(vP), getWWidth(vP)); drawWire(midX, andY2 - 7, andX2 + 8, andY2 - 7, getWColor(vP), getWWidth(vP));
+                            let v2 = busVals[lits[2]]; let bx2 = busX[lits[2]]; drawWire(bx2, andY2 + 7, andX2 + 8, andY2 + 7, getWColor(v2), getWWidth(v2)); drawDot(bx2, andY2 + 7, getWColor(v2));
+                            termOutputs.push({x: andX2 + 15, y: andY2, val: tVal});
+                            layerText += `<rect x="${andX2-5}" y="${ty-30}" width="85" height="14" fill="none"/><text x="${andX2-2}" y="${ty-19}" font-size="11" fill="${baseColor}" font-weight="600">${term}</text>`;
+                        }
+                    });
+                    if (M === 2) {
+                        let orX = 570; let orY = treeY; drawOR(orX, orY, baseColor); connectToGate(termOutputs[0], orX, orY - 7, termOutputs[0].val); connectToGate(termOutputs[1], orX, orY + 7, termOutputs[1].val); finalX = orX + 35; finalY = treeY;
+                    } else if (M === 3) {
+                        let orX1 = 490; let orY1 = treeY - 25; drawOR(orX1, orY1, baseColor); connectToGate(termOutputs[0], orX1, orY1 - 7, termOutputs[0].val); connectToGate(termOutputs[1], orX1, orY1 + 7, termOutputs[1].val);
+                        let vP1 = (termOutputs[0].val === 1 || termOutputs[1].val === 1) ? 1 : 0;
+                        let orX2 = 590; let orY2 = treeY; drawOR(orX2, orY2, baseColor); let midX = orX2 - 15;
+                        drawWire(orX1 + 35, orY1, midX, orY1, getWColor(vP1), getWWidth(vP1)); drawWire(midX, orY1, midX, orY2 - 7, getWColor(vP1), getWWidth(vP1)); drawWire(midX, orY2 - 7, orX2 + 8, orY2 - 7, getWColor(vP1), getWWidth(vP1));
+                        connectToGate(termOutputs[2], orX2, orY2 + 7, termOutputs[2].val); finalX = orX2 + 35; finalY = treeY;
+                    } else if (M === 4) {
+                        let orX1 = 460; let orY1 = treeY - 35; drawOR(orX1, orY1, baseColor); connectToGate(termOutputs[0], orX1, orY1 - 7, termOutputs[0].val); connectToGate(termOutputs[1], orX1, orY1 + 7, termOutputs[1].val);
+                        let vP1 = (termOutputs[0].val === 1 || termOutputs[1].val === 1) ? 1 : 0;
+                        let orX2 = 540; let orY2 = treeY - 10; drawOR(orX2, orY2, baseColor); let midX1 = orX2 - 15;
+                        drawWire(orX1 + 35, orY1, midX1, orY1, getWColor(vP1), getWWidth(vP1)); drawWire(midX1, orY1, midX1, orY2 - 7, getWColor(vP1), getWWidth(vP1)); drawWire(midX1, orY2 - 7, orX2 + 8, orY2 - 7, getWColor(vP1), getWWidth(vP1)); connectToGate(termOutputs[2], orX2, orY2 + 7, termOutputs[2].val);
+                        let vP2 = (vP1 === 1 || termOutputs[2].val === 1) ? 1 : 0;
+                        let orX3 = 620; let orY3 = treeY; drawOR(orX3, orY3, baseColor); let midX2 = orX3 - 15;
+                        drawWire(orX2 + 35, orY2, midX2, orY2, getWColor(vP2), getWWidth(vP2)); drawWire(midX2, orY2, midX2, orY3 - 7, getWColor(vP2), getWWidth(vP2)); drawWire(midX2, orY3 - 7, orX3 + 8, orY3 - 7, getWColor(vP2), getWWidth(vP2)); connectToGate(termOutputs[3], orX3, orY3 + 7, termOutputs[3].val);
+                        finalX = orX3 + 35; finalY = treeY;
+                    }
+                }
+                let midJointX = targetX - 25;
+                drawWire(finalX, finalY, midJointX, finalY, finalColor, finalWidth); drawWire(midJointX, finalY, midJointX, pinY, finalColor, finalWidth); drawWire(midJointX, pinY, targetX + 10, pinY, finalColor, finalWidth); 
+            }
+
+            if(ffType === 'JK') {
+                routeEquation(eqJ1, 720, ff1_y+40, 90, colorBlue);
+                routeEquation(eqK1, 720, ff1_y+100, 190, colorIndigo);
+                routeEquation(eqJ0, 720, ff0_y+40, 310, colorGreen);
+                routeEquation(eqK0, 720, ff0_y+100, 410, colorTeal);
+            } else {
+                routeEquation(eqJ1, 720, ff1_y+70, 140, colorBlue);
+                routeEquation(eqJ0, 720, ff0_y+70, 360, colorGreen);
+            }
+
+            let zColor = clockModeEnabled ? getSignalColor(evaluateEq(eqZ, busVals), colorPurple) : colorPurple;
+            let zWidth = getSignalWidth(evaluateEq(eqZ, busVals));
+            routeEquation(eqZ, 840, 500, 500, colorPurple);
+            layerWires += `<line x1="840" y1="500" x2="920" y2="500" stroke="${zColor}" stroke-width="${zWidth}" marker-end="url(#arrow)"/>`;
+            layerText += `<text x="935" y="506" font-weight="700" font-size="20" fill="${zColor}">Z</text>`;
+
+            let svgCode = `<svg width="1050" height="680" viewBox="0 0 1050 680" xmlns="http://www.w3.org/2000/svg" style="font-family:-apple-system, sans-serif;">`;
+            svgCode += `<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="${zColor}" /></marker></defs>`;
+            svgCode += layerBackground + layerWires + layerGates + layerText; svgCode += `</svg>`; 
+            return svgCode;
+        }
+
+        function updateSimulationUI() {
+            let idx = (simQ1 * 4) + (simQ0 * 2) + simX;
+            let nq1 = parseInt(document.getElementById('nq1_' + idx).innerText.trim()) || 0;
+            let nq0 = parseInt(document.getElementById('nq0_' + idx).innerText.trim()) || 0;
+            let z = parseInt(document.getElementById('z_' + idx).innerText.trim()) || 0;
+
+            document.getElementById('sim-disp-q').innerText = `${simQ1} ${simQ0}`;
+            document.getElementById('sim-disp-nq').innerText = `${nq1} ${nq0}`;
+            document.getElementById('sim-disp-z').innerText = `${z}`;
+
+            if(globalEqs.ffType) {
+                document.getElementById('circuit-container').innerHTML = generateCircuitSVG(
+                    globalEqs.ffType, globalEqs.j1, globalEqs.k1, globalEqs.j0, globalEqs.k0, globalEqs.z
+                );
+            }
+        }
+
+        function toggleClockMode() {
+            clockModeEnabled = document.getElementById('sim-interactive-toggle').checked;
+            let label = document.getElementById('clock-mode-label');
+            let controls = document.getElementById('sim-interactive-controls');
+            
+            if (clockModeEnabled) {
+                label.innerText = "LIVE SIMULATION (ON)";
+                label.style.color = "var(--apple-red)";
+                controls.style.display = "flex";
+            } else {
+                label.innerText = "STATIC CIRCUIT (OFF)";
+                label.style.color = "var(--text-secondary)";
+                controls.style.display = "none";
+                
+                if (autoClockInterval) toggleAutoClock();
+                simX = 0; simQ1 = 0; simQ0 = 0; simClkHigh = false;
+                let btnX = document.getElementById('sim-toggle-x');
+                if (btnX) { btnX.innerText = "0"; btnX.style.background = "var(--text-secondary)"; }
+            }
+            updateSimulationUI();
+        }
+
+        function toggleSimX() {
+            simX = simX === 0 ? 1 : 0;
+            let btn = document.getElementById('sim-toggle-x'); btn.innerText = simX;
+            if(simX === 1) btn.style.background = "var(--apple-red)"; 
+            else btn.style.background = "var(--text-secondary)";
+            updateSimulationUI();
+        }
+
+        function triggerClockPulse() {
+            simClkHigh = true; updateSimulationUI();
+            setTimeout(() => {
+                simClkHigh = false;
+                let idx = (simQ1 * 4) + (simQ0 * 2) + simX;
+                simQ1 = parseInt(document.getElementById('nq1_' + idx).innerText.trim()) || 0;
+                simQ0 = parseInt(document.getElementById('nq0_' + idx).innerText.trim()) || 0;
+                updateSimulationUI();
+            }, 130);
+        }
+
+        function toggleAutoClock() {
+            let btn = document.getElementById('sim-auto-btn');
+            if(autoClockInterval) {
+                clearInterval(autoClockInterval); autoClockInterval = null;
+                btn.innerText = 'Auto Run'; btn.style.background = 'var(--apple-green)';
+            } else {
+                btn.innerText = 'Pause'; btn.style.background = 'var(--apple-red)';
+                autoClockInterval = setInterval(triggerClockPulse, simSpeed); triggerClockPulse();
+            }
+        }
+
+        function updateSimSpeed() {
+            simSpeed = parseInt(document.getElementById('sim-speed').value);
+            if(autoClockInterval) { clearInterval(autoClockInterval); autoClockInterval = setInterval(triggerClockPulse, simSpeed); }
+        }
+
+        function randomExample() {
+            for(let i=0; i<8; i++) {
+                document.getElementById('nq1_' + i).innerText = Math.random() > 0.5 ? '1' : '0';
+                document.getElementById('nq0_' + i).innerText = Math.random() > 0.5 ? '1' : '0';
+                document.getElementById('z_' + i).innerText   = Math.random() > 0.5 ? '1' : '0';
+            }
+            if (document.getElementById('moore').checked) {
+                for (let s = 0; s < 4; s++) { document.getElementById(`z_${s*2+1}`).innerText = document.getElementById(`z_${s*2}`).innerText; }
+            }
+            generateLogic();
+        }
+
+        function clearSystem() {
+            let interactiveToggle = document.getElementById('sim-interactive-toggle');
+            if (interactiveToggle) { interactiveToggle.checked = false; toggleClockMode(); }
+            
+            for(let i=0; i<8; i++) {
+                document.getElementById('nq1_' + i).innerText = '0'; document.getElementById('nq0_' + i).innerText = '0';
+                document.getElementById('z_' + i).innerText = '0'; document.getElementById('km-' + i).innerText = '';
+            }
+            document.querySelectorAll('.dynamic-circle').forEach(e => e.remove());
+            document.getElementById('eq-table-body').innerHTML = ''; document.getElementById('circuit-container').innerHTML = '';
+            document.getElementById('output-panel-right').style.opacity = '0.3'; document.getElementById('output-panel-right').style.pointerEvents = 'none';
+            document.getElementById('output-panel-bottom').style.opacity = '0.3'; document.getElementById('output-panel-bottom').style.pointerEvents = 'none';
+            document.getElementById('output-panel-bottom').style.display = 'none';
+        }
+
+        function renderSelectedKMap() {
+            const selector = document.getElementById('kmap-selector'); if(!selector || !selector.value) return;
+            const target = selector.value; const mapInfo = currentKMapData[target]; if(!mapInfo) return;
+            for(let i=0; i<8; i++) document.getElementById('km-'+i).innerText = mapInfo.data[i];
+            drawKMapCircles(mapInfo.groups);
+        }
+
+        function generateLogic() {
+            const ffType = document.querySelector('input[name="ff_type"]:checked').value;
+            const isMoore = document.getElementById('moore').checked;
+            if (isMoore) {
+                for (let s = 0; s < 4; s++) { document.getElementById(`z_${s*2+1}`).innerText = document.getElementById(`z_${s*2}`).innerText.trim(); }
+            }
+
+            let ff1_in1 = [], ff1_in2 = [], ff0_in1 = [], ff0_in2 = [], zOut = [];
+            for(let i=0; i<8; i++){
+                let q1_curr = (i & 4) ? '1' : '0', q0_curr = (i & 2) ? '1' : '0';
+                let nq1 = document.getElementById('nq1_'+i).innerText.trim(), nq0 = document.getElementById('nq0_'+i).innerText.trim();
+                zOut[i] = document.getElementById('z_'+i).innerText.trim();
+                
+                let res1 = getExcitationValues(ffType, q1_curr, nq1); ff1_in1.push(res1.in1); ff1_in2.push(res1.in2);
+                let res0 = getExcitationValues(ffType, q0_curr, nq0); ff0_in1.push(res0.in1); ff0_in2.push(res0.in2);
+            }
+
+            let solF1_1 = solveKMap(ff1_in1), solF1_2 = (ffType === "JK") ? solveKMap(ff1_in2) : null;
+            let solF0_1 = solveKMap(ff0_in1), solF0_2 = (ffType === "JK") ? solveKMap(ff0_in2) : null;
+            let solZ    = solveKMap(zOut);
+
+            globalEqs = { ffType: ffType, j1: solF1_1.eq, k1: solF1_2 ? solF1_2.eq : "0", j0: solF0_1.eq, k0: solF0_2 ? solF0_2.eq : "0", z: solZ.eq };
+
+            currentKMapData = {};
+            if (ffType === "JK") {
+                currentKMapData["J1"] = { data: ff1_in1, groups: solF1_1.groupsUsed }; currentKMapData["K1"] = { data: ff1_in2, groups: solF1_2.groupsUsed };
+                currentKMapData["J0"] = { data: ff0_in1, groups: solF0_1.groupsUsed }; currentKMapData["K0"] = { data: ff0_in2, groups: solF0_2.groupsUsed };
+            } else {
+                currentKMapData[ffType + "1"] = { data: ff1_in1, groups: solF1_1.groupsUsed }; currentKMapData[ffType + "0"] = { data: ff0_in1, groups: solF0_1.groupsUsed };
+            }
+            currentKMapData["Z"] = { data: zOut, groups: solZ.groupsUsed };
+
+            let selector = document.getElementById('kmap-selector'); selector.innerHTML = '';
+            for (let key in currentKMapData) {
+                let opt = document.createElement('option'); opt.value = key; opt.innerHTML = `${key} Map`; selector.appendChild(opt);
+            }
+
+            let htmlHTML = "";
+            let colorBlue = getCSSVar('--apple-blue'), colorIndigo = getCSSVar('--apple-indigo');
+            let colorGreen = getCSSVar('--apple-green'), colorTeal = getCSSVar('--apple-teal'), colorPurple = getCSSVar('--apple-purple');
+
+            if (ffType === "JK") {
+                htmlHTML += `<tr><td rowspan="2" style="vertical-align: middle; font-weight:600;">FF for Q1</td><td>J1</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorBlue}; font-weight:600; font-size:18px;">J1 = ${solF1_1.eq}</td></tr>`;
+                htmlHTML += `<tr><td>K1</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorIndigo}; font-weight:600; font-size:18px;">K1 = ${solF1_2.eq}</td></tr>`;
+                htmlHTML += `<tr><td rowspan="2" style="vertical-align: middle; font-weight:600;">FF for Q0</td><td>J0</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorGreen}; font-weight:600; font-size:18px;">J0 = ${solF0_1.eq}</td></tr>`;
+                htmlHTML += `<tr><td>K0</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorTeal}; font-weight:600; font-size:18px;">K0 = ${solF0_2.eq}</td></tr>`;
+            } else {
+                let label1 = ffType + "1", label0 = ffType + "0";
+                htmlHTML += `<tr><td style="vertical-align: middle; font-weight:600;">FF for Q1</td><td>${label1}</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorBlue}; font-weight:600; font-size:18px;">${label1} = ${solF1_1.eq}</td></tr>`;
+                htmlHTML += `<tr><td style="vertical-align: middle; font-weight:600;">FF for Q0</td><td>${label0}</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorGreen}; font-weight:600; font-size:18px;">${label0} = ${solF0_1.eq}</td></tr>`;
+            }
+            htmlHTML += `<tr><td style="font-weight:600;">Output</td><td>Z</td><td style="font-family: monospace; text-align:left; padding-left:15px; color:${colorPurple}; font-weight:600; font-size:18px;">Z = ${solZ.eq}</td></tr>`;
+            document.getElementById('eq-table-body').innerHTML = htmlHTML;
+
+            renderSelectedKMap(); updateSimulationUI();
+            
+            document.getElementById('output-panel-right').style.opacity = '1'; document.getElementById('output-panel-right').style.pointerEvents = 'auto';
+            
+            const bottomPanel = document.getElementById('output-panel-bottom');
+            bottomPanel.style.opacity = '1'; 
+            bottomPanel.style.pointerEvents = 'auto'; 
+            bottomPanel.style.display = 'block';
+        }
+
+        function exportCircuitOnlyPDF() {
+            document.body.classList.add('print-circuit-only'); window.print(); document.body.classList.remove('print-circuit-only');
+        }
+    </script>
+</body>
+</html>
+"""
+
+with open("sequential_circuit_automation_final.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
